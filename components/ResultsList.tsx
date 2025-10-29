@@ -270,23 +270,31 @@ export function ResultsList() {
                             {formatTimeAgo(result.created_at)}
                           </TableCell>
                           <TableCell className="max-w-md">
-                            <p className="text-sm line-clamp-2">{result.summary}</p>
+                            <p className="text-sm line-clamp-2">
+                              {result.summary ?? 'No summary available'}
+                            </p>
                           </TableCell>
                           <TableCell>
-                            <Badge
-                              variant={
-                                result.sentiment.sentiment.toLowerCase().includes('positive')
-                                  ? 'success'
-                                  : result.sentiment.sentiment.toLowerCase().includes('negative')
-                                  ? 'destructive'
-                                  : 'secondary'
-                              }
-                            >
-                              {result.sentiment.sentiment}
-                            </Badge>
+                            {result.sentiment?.sentiment ? (
+                              <Badge
+                                variant={
+                                  result.sentiment.sentiment.toLowerCase().includes('positive')
+                                    ? 'success'
+                                    : result.sentiment.sentiment.toLowerCase().includes('negative')
+                                    ? 'destructive'
+                                    : 'secondary'
+                                }
+                              >
+                                {result.sentiment.sentiment}
+                              </Badge>
+                            ) : (
+                              <Badge variant="secondary">N/A</Badge>
+                            )}
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
-                            {result.total_execution_time.toFixed(2)}s
+                            {result.total_execution_time != null
+                              ? `${result.total_execution_time.toFixed(2)}s`
+                              : 'N/A'}
                           </TableCell>
                           <TableCell className="text-right">
                             <Button

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react';
+import { useState, forwardRef, useImperativeHandle } from 'react';
 import { useProcessText } from '@/hooks/useProcessText';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,11 @@ import { AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 const MIN_CHARS = 10;
 const MAX_CHARS = 10000; // Updated from API.md
 
-export function ProcessingForm() {
+export interface ProcessingFormRef {
+  setText: (text: string) => void;
+}
+
+export const ProcessingForm = forwardRef<ProcessingFormRef>((props, ref) => {
   const [text, setText] = useState('');
   const [mode, setMode] = useState<'sequential' | 'parallel'>('sequential');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -21,6 +25,12 @@ export function ProcessingForm() {
   const [webhookSecret, setWebhookSecret] = useState('');
   
   const { submit, loading, polling } = useProcessText();
+
+  useImperativeHandle(ref, () => ({
+    setText: (newText: string) => {
+      setText(newText);
+    },
+  }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -208,4 +218,6 @@ export function ProcessingForm() {
       </CardContent>
     </Card>
   );
-}
+});
+
+ProcessingForm.displayName = 'ProcessingForm';

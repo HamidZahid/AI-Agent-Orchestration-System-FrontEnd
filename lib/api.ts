@@ -90,14 +90,25 @@ export const processText = async (request: ProcessRequest): Promise<ProcessingRe
 export const getResult = async (requestId: string): Promise<AggregatedResult> => {
   try {
     const response = await apiClient.get<AggregatedResult>(`/results/${requestId}`);
-    return response.data;
-  } catch (error: any) {
-    // Handle 404 specifically for "not ready yet"
-    if (error.response?.status === 404) {
+    const data = response.data;
+    
+    // Check if response indicates processing (not ready yet)
+    // API might return 200 with status: "processing" in body
+    if ('status' in data && (data as any).status === 'processing') {
       const error = new Error('Processing result not yet available') as any;
-      error.status = 404;
+      error.status = 200; // API returned 200 but with processing status
       error.isNotReady = true;
       throw error;
+    }
+    
+    return data;
+  } catch (error: any) {
+    // Handle 404 specifically for "not ready yet"
+    if (error.response?.status === 404 || error.isNotReady) {
+      const err = new Error('Processing result not yet available') as any;
+      err.status = error.response?.status || 404;
+      err.isNotReady = true;
+      throw err;
     }
     throw error;
   }

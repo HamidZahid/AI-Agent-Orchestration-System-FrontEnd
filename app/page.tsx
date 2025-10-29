@@ -1,6 +1,7 @@
 "use client"
 
-import { ProcessingForm } from '@/components/ProcessingForm';
+import { useRef } from 'react';
+import { ProcessingForm, type ProcessingFormRef } from '@/components/ProcessingForm';
 import { ResultCard } from '@/components/ResultCard';
 import { useResults } from '@/hooks/useResults';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,6 +26,7 @@ const exampleTexts = [
 
 export default function Home() {
   const { results: recentResults, loading } = useResults({ page: 1, page_size: 5 });
+  const formRef = useRef<ProcessingFormRef>(null);
 
   return (
     <div className="min-h-screen">
@@ -60,7 +62,7 @@ export default function Home() {
       <div className="container mx-auto max-w-6xl py-8 px-4 space-y-8">
         {/* Main Processing Form */}
         <section id="process">
-          <ProcessingForm />
+          <ProcessingForm ref={formRef} />
         </section>
 
         {/* Example Inputs */}
@@ -91,12 +93,13 @@ export default function Home() {
                         size="sm"
                         className="w-full"
                         onClick={() => {
-                          const form = document.querySelector('textarea');
-                          if (form) {
-                            form.value = example.text;
-                            form.dispatchEvent(new Event('input', { bubbles: true }));
+                          if (formRef.current) {
+                            formRef.current.setText(example.text);
                             setTimeout(() => {
-                              form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                              const form = document.querySelector('#process');
+                              if (form) {
+                                form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                              }
                             }, 100);
                           }
                         }}

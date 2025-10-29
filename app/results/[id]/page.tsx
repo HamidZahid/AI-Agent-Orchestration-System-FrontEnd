@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { getResult, getWebhookLogs, retryWebhook, pollResultUntilReady } from '@/lib/api';
 import type { AggregatedResult, WebhookLog } from '@/lib/types';
+import { normalizeResult } from '@/lib/normalizeResult';
 import { ResultCard } from '@/components/ResultCard';
 import { AgentResultViewer } from '@/components/AgentResultViewer';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
@@ -37,7 +38,37 @@ export default function ResultDetailPage() {
       
       try {
         const data = await getResult(id);
-        setResult(data);
+        console.log('[ResultDetailPage] Raw API response:', JSON.stringify(data, null, 2));
+        console.log('[ResultDetailPage] Raw data structure:', {
+          hasSummary: !!data.summary,
+          summaryValue: data.summary,
+          hasSentiment: !!data.sentiment,
+          sentimentValue: data.sentiment,
+          hasEntities: !!data.entities,
+          entitiesValue: data.entities,
+          hasAgentResults: !!data.agent_results,
+          agentResultsLength: data.agent_results?.length,
+          totalExecutionTime: data.total_execution_time,
+          createdAt: data.created_at,
+        });
+        
+        // Only normalize if we have actual result data
+        const normalizedData = normalizeResult(data);
+        console.log('[ResultDetailPage] After normalization:', JSON.stringify(normalizedData, null, 2));
+        console.log('[ResultDetailPage] Normalized structure:', {
+          hasSummary: !!normalizedData.summary,
+          summaryValue: normalizedData.summary,
+          hasSentiment: !!normalizedData.sentiment,
+          sentimentSentiment: normalizedData.sentiment?.sentiment,
+          sentimentConfidence: normalizedData.sentiment?.confidence,
+          hasEntities: !!normalizedData.entities,
+          entitiesPersons: normalizedData.entities?.persons,
+          entitiesOrgs: normalizedData.entities?.organizations,
+          hasAgentResults: !!normalizedData.agent_results,
+          agentResultsLength: normalizedData.agent_results?.length,
+        });
+        
+        setResult(normalizedData);
         setIsNotReady(false);
         
         // If webhook_status exists, fetch webhook logs
@@ -86,7 +117,12 @@ export default function ResultDetailPage() {
           timeoutMs: 300000, // 5 minutes
           intervalMs: 2000, // 2 seconds
         });
-        setResult(data);
+        console.log('[ResultDetailPage] Polled API response:', JSON.stringify(data, null, 2));
+        
+        const normalizedData = normalizeResult(data);
+        console.log('[ResultDetailPage] After normalization (polled):', JSON.stringify(normalizedData, null, 2));
+        
+        setResult(normalizedData);
         setIsNotReady(false);
         setPolling(false);
         pollingRef.current = null;
@@ -397,20 +433,34 @@ export default function ResultDetailPage() {
                   Created At
                 </p>
                 <p className="text-sm">
-                  {new Date(result.created_at).toLocaleString()}
+                  {(() => {
+                    try {
+                      const date = new Date(result.created_at);
+                      if (isNaN(date.getTime())) {
+                        return result.created_at || 'N/A';
+                      }
+                      return date.toLocaleString();
+                    } catch {
+                      return result.created_at || 'N/A';
+                    }
+                  })()}
                 </p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">
                   Total Execution Time
                 </p>
-                <p className="text-sm">{result.total_execution_time.toFixed(2)}s</p>
+                <p className="text-sm">
+                  {result.total_execution_time != null 
+                    ? `${result.total_execution_time.toFixed(2)}s`
+                    : 'N/A'}
+                </p>
               </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground mb-1">
                   Number of Agents
                 </p>
-                <p className="text-sm">{result.agent_results.length}</p>
+                <p className="text-sm">{result.agent_results?.length ?? 0}</p>
               </div>
               {result.webhook_status && (
                 <div>
