@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Security: Don't use build secrets in compose, use .env files instead
+    container_name: ai-agent-frontend
+    image: ai-agent-frontend:latest
+    
+    # Security: Resource limits to prevent resource exhaustion attacks
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # Network security
+    ports:
+      - "3000:3000"
+    networks:
+      - frontend-network
+    
+    # Environment variables
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_BASE_URL=${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+    env_file:
+      - .env
+      - .env.production
+    
+    # Security: Read-only root filesystem and security options
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    
+    # Security: Prevent privilege escalation
+    user: "1001:1001"
+    
+    # Security: Restart policy
+    restart: unless-stopped
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Security: Labels for container management
+    labels:
+      - "com.docker.compose.project=ai-agent"
+      - "com.docker.compose.service=frontend"
+      - "environment=production"
+      - "security.scan=true"
+
+networks:
+  frontend-network:
+    driver: bridge
+    enable_ipv6: false
+    ipam:
+      driver: default
+
